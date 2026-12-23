@@ -16,12 +16,12 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            build_cmd: npm run dist:win
+            build_cmd: npm run dist:win -- --publish never
             artifact_name: pro7-chord-companion-windows
             artifact_glob: dist/*.exe
             csc_auto_discovery: true
           - os: macos-latest
-            build_cmd: npm run dist:mac
+            build_cmd: npm run dist:mac -- --publish never
             artifact_name: pro7-chord-companion-macos
             artifact_glob: dist/*.dmg
             csc_auto_discovery: false
