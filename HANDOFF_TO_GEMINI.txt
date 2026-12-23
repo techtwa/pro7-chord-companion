@@ -1,0 +1,43 @@
+# Project Handoff Update: Pro7 Chord Companion
+
+## 1. Current Workspace & Status
+- Project Path: D:\Ai Projects\pro7-chord-companion\
+- Runtime Installed: Node.js LTS v26.15.1 / npm 11.21.3 (note: on Windows PowerShell with default execution policy, run `npm.cmd start` / `npm.cmd test` instead of `npm`)
+- Packages Installed: protobufjs ^7.4.0, electron ^45.8.2, electron-builder ^26.18.0
+- Status: Core app implemented, tested, and running cleanly on Windows.
+
+## 2. Completed Files
+D:\Ai Projects\pro7-chord-companion\
+├── package.json              # Scripts (start, test, dist:win, dist:mac) + electron-builder config (extraResources: proto/**/*.proto)
+├── main.js                   # Protobuf loader, recursive .pro scanner, REST API polling, OS quit/relaunch, IPC handlers
+├── preload.js                # contextBridge exposing window.pro7 IPC API
+├── chordMapper.js            # RTF -> plain text parser, CustomAttribute <-> ChordPro mapper, transpose helpers, lyric-mismatch guard
+├── renderer/
+│   └── index.html            # Dark-mode Tailwind UI (semantic tags, REST API controls, ON AIR badge/modal, transpose bar, live pill preview, audit log)
+├── proto/                    # 164 .proto files copied from master/autogen-proto/ of greyshirtguy/ProPresenter7-Proto
+├── test/
+│   └── chordMapper.test.js   # Round-trip protobuf & RTF verification suite
+└── sample-library/           # Local test .pro files (3 public GitHub samples + 1 generated chorded sample)
+
+## 3. Key Implementation Notes & Fixes Applied
+1. Proto Repo Layout: In greyshirtguy/ProPresenter7-Proto, `autogen-proto` is a directory on `master` (not a git branch). Its 164 .proto files were sparse-checked-out into `proto/` so `proto/presentation.proto` loads directly. `loadPresentationProto()` uses a custom `protobuf.Root.resolvePath` to resolve `google/protobuf/descriptor.proto` from protobufjs's bundled copy.
+2. Pre-Quit Validation Fix (main.js): In `safe-save-and-restart`, `Presentation.decode()`, `applyChordProEditsToPresentation()`, and `Presentation.encode(msg).finish()` all run BEFORE `gracefulQuitProPresenter()`. Any lyric-mismatch or encode error returns `{ ok: false, code: 'VALIDATION_ERROR' }` without closing ProPresenter.
+3. RTF & CustomAttribute Preservation (chordMapper.js):
+   - Handles `\fonttbl`, `\colortbl`, `\expandedcolortbl`, `\*` destinations, `\par`, `\line`, `\tab`, `\'hh` (Windows-1252), `\uN` with `\ucN` fallback, and macOS Cocoa RTF `\`-newline continuations.
+   - Preserves all non-chord CustomAttribute entries (`originalFontSize`, etc.), leaves `textNode.chordPro.enabled` untouched (Stage Display-only unless already enabled), and blocks saves if underlying lyrics are altered.
+
+## 4. Verification & Sample Testing
+- `node --check main.js`, `preload.js`, `chordMapper.js`: Passed.
+- `npm.cmd test`: ALL TESTS PASSED (proto loading, RTF edge cases, slide extraction, +2 semitone transpose, new chord insertion, encode/decode round-trip preserving non-chord attributes and `chordPro.enabled === false`, and lyric-mismatch guard).
+- Real .pro Sample Verification (`sample-library/`):
+  - `Amazing Grace (With Chords).pro` (3 slides, 16 native CustomAttribute chords)
+  - `Test Song.pro` (rubysworld/propresenter-protobuf, 6 slides)
+  - `Come Thou Fount.pro` (ChrisMBarr/ProPresenter-Parser, 4 slides)
+  - `At the Cross.pro` (ChrisMBarr/ProPresenter-Parser, 3 slides)
+  (Note: `At the Cross.pro` and `Come Thou Fount.pro` contain a literal `',` prefix in their original Cocoa RTF text.)
+- Desktop Launch: Electron launches and renders cleanly with zero console/runtime errors (PID 31988, window handle 2756376 at time of handoff).
+
+## 5. Pending Next-Phase Enhancements (Not Yet Started)
+- Add native folder picker dialog (`dialog.showOpenDialog`) for Library Folder and optional custom ProPresenter app path.
+- Add `.github/workflows/release.yml` to build Windows `.exe` (`nsis`/`portable`) and macOS `.dmg` releases via GitHub Actions.
+- Test end-to-end against a real copied MultiTracks `.pro` file inside ProPresenter 7 to confirm Stage Display chord alignment.

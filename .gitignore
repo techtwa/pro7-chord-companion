@@ -1,0 +1,8 @@
+node_modules/
+dist/
+_ChordEditorBackups/
+**/sample-library/_ChordEditorBackups/
+renderer/styles.css
+.DS_Store
+Thumbs.db
+*.log

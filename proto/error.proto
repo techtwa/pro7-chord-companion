@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package application;
+
+option csharp_namespace = "Pro.SerializationInterop.RVProtoData.Application";
+option swift_prefix = "RVData_Application_";
+
+message Error {
+  .application.ServiceID service = 1;
+  int32 code = 2;
+  string description = 3;
+  optional uint64 required_bytes = 4;
+  optional uint64 available_bytes = 5;
+}
+
+message ResultEnvelope {
+  message Ok {
+  }
+
+  oneof result {
+    .application.ResultEnvelope.Ok ok = 1;
+    .application.Error error = 2;
+  }
+}
+
+enum ServiceID {
+  APPLICATION = 0;
+  MEDIA = 1;
+  FEATURE_FLAGS = 2;
+  REGISTRATION = 3;
+  DOCUMENT = 4;
+  WORKSPACE = 5;
+  PROCORE = 6;
+  PRODISPLAY = 7;
+  CONTENT_PROVIDER = 8;
+}
+
+enum ErrorCode {
+  RUNTIME = 0;
+  CALL = 1;
+  PARAMS = 2;
+  DATA = 3;
+  PANIC = 4;
+  JOIN = 5;
+  HID = 6;
+  REMOTE = 7;
+  DEPENDENCY = 8;
+  MEDIA_VERSION = 9;
+  PROCORE_RESULT = 10;
+  STORAGE_ROOT = 11;
+  WORKSPACE_TOO_NEW = 12;
+}
+
