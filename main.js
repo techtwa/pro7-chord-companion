@@ -12,6 +12,7 @@ const {
   extractSlidesFromPresentation,
   applyChordProEditsToPresentation,
 } = require('./chordMapper');
+const { autoDetectProPresenter } = require('./pro7Discovery');
 
 const BACKUP_DIR_NAME = '_ChordEditorBackups';
 let protoRoot = null;
@@ -356,6 +357,10 @@ ipcMain.handle('load-pro-file', async (_event, filePath) => {
 
 ipcMain.handle('poll-pro7-status', async (_event, options) => {
   return pollPro7Status(options);
+});
+
+ipcMain.handle('auto-detect-pro7', async (_event, options) => {
+  return autoDetectProPresenter(options || {});
 });
 
 ipcMain.handle('safe-save-and-restart', async (_event, payload) => {

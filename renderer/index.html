@@ -67,6 +67,15 @@
         />
       </div>
 
+      <button
+        id="btn-auto-detect"
+        type="button"
+        aria-label="Auto-detect ProPresenter IP and port"
+        class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-60 border border-slate-700 text-sky-300 transition-colors"
+      >
+        Auto-Detect
+      </button>
+
       <span
         id="connBadge"
         aria-live="polite"
@@ -469,6 +478,7 @@ SOFTWARE.</pre>
       aboutRuntime: document.getElementById('about-runtime'),
       apiHost: document.getElementById('apiHost'),
       apiPort: document.getElementById('apiPort'),
+      autoDetectBtn: document.getElementById('btn-auto-detect'),
       connBadge: document.getElementById('connBadge'),
       connDot: document.getElementById('connDot'),
       connText: document.getElementById('connText'),
@@ -590,10 +600,39 @@ SOFTWARE.</pre>
       return { plainText, chords };
     }
 
+    function cleanChordSymbol(raw) {
+      return String(raw || '').trim().replace(/^\[+|\]+$/g, '').trim();
+    }
+
+    function findChordTokenSpan(chordProText, targetChordIndex) {
+      const input = String(chordProText || '');
+      let count = 0;
+      let i = 0;
+
+      while (i < input.length) {
+        if (input[i] === '[') {
+          const closeIdx = input.indexOf(']', i + 1);
+          if (closeIdx !== -1) {
+            const token = input.slice(i + 1, closeIdx).trim();
+            if (token.length > 0 && !token.includes('\n')) {
+              if (count === targetChordIndex) {
+                return { start: i, end: closeIdx + 1 };
+              }
+              count += 1;
+              i = closeIdx + 1;
+              continue;
+            }
+          }
+        }
+        i += 1;
+      }
+      return null;
+    }
+
     function buildChordPro(plainText, chords) {
       const sorted = (chords || [])
         .map((c, order) => ({
-          chord: String(c.chord || '').trim(),
+          chord: cleanChordSymbol(c.chord),
           index: Math.max(0, Math.min(plainText.length, c.index)),
           order,
         }))
@@ -669,11 +708,14 @@ SOFTWARE.</pre>
     }
 
     function startChordDrag(e, payload) {
-      state.dragPayload = payload;
+      const cleaned = cleanChordSymbol(payload.chord);
+      const normalizedPayload = { ...payload, chord: cleaned };
+      state.dragPayload = normalizedPayload;
       try {
-        e.dataTransfer.effectAllowed = payload.kind === 'move' ? 'move' : 'copy';
-        e.dataTransfer.setData('application/json', JSON.stringify(payload));
-        e.dataTransfer.setData('text/plain', payload.chord);
+        e.dataTransfer.effectAllowed = normalizedPayload.kind === 'move' ? 'move' : 'copy';
+        e.dataTransfer.setData('application/json', JSON.stringify(normalizedPayload));
+        // Always include ChordPro brackets when dragged into a textarea
+        e.dataTransfer.setData('text/plain', cleaned ? `[${cleaned}]` : '');
       } catch {
         // fallback handled by state.dragPayload
       }
@@ -794,7 +836,7 @@ SOFTWARE.</pre>
     }
 
     function upsertChordAtSlot(slideIndex, charIndex, chordText, replaceChordIndex = null) {
-      const cleaned = String(chordText || '').trim();
+      const cleaned = cleanChordSymbol(chordText);
       if (!cleaned) return;
       const slide = state.slides[slideIndex];
       if (!slide) return;
@@ -917,6 +959,10 @@ SOFTWARE.</pre>
 
       slot.addEventListener('dragover', (e) => {
         e.preventDefault();
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect =
+            state.dragPayload && state.dragPayload.kind === 'move' ? 'move' : 'copy';
+        }
         slot.classList.add('char-slot-over');
       });
 
@@ -1108,6 +1154,52 @@ SOFTWARE.</pre>
           updateSlideAfterEdit(index);
         });
 
+        textarea.addEventListener('drop', (e) => {
+          const payload = readDragPayload(e);
+          if (!payload || payload.kind !== 'move' || !payload.chord) return;
+          const fromSlideIndex = payload.fromSlideIndex;
+          const fromChordIndex = payload.fromChordIndex;
+          const srcSlide = state.slides[fromSlideIndex];
+          if (!srcSlide) return;
+
+          const beforeValue = textarea.value;
+          const origSpan = findChordTokenSpan(srcSlide.chordProText, fromChordIndex);
+          if (!origSpan) return;
+
+          requestAnimationFrame(() => {
+            const afterValue = textarea.value;
+            const insertedText = `[${cleanChordSymbol(payload.chord)}]`;
+            if (afterValue.length !== beforeValue.length + insertedText.length) {
+              return;
+            }
+            // Locate where Chromium inserted [Chord]
+            let insertPos = 0;
+            while (insertPos < beforeValue.length && beforeValue[insertPos] === afterValue[insertPos]) {
+              insertPos += 1;
+            }
+
+            if (fromSlideIndex === index) {
+              let removeStart = origSpan.start;
+              let removeEnd = origSpan.end;
+              if (insertPos <= removeStart) {
+                removeStart += insertedText.length;
+                removeEnd += insertedText.length;
+              }
+              slide.chordProText = afterValue.slice(0, removeStart) + afterValue.slice(removeEnd);
+              updateSlideAfterEdit(index);
+              log(`Moved [${cleanChordSymbol(payload.chord)}] inside slide #${index + 1}.`);
+            } else {
+              slide.chordProText = afterValue;
+              srcSlide.chordProText =
+                srcSlide.chordProText.slice(0, origSpan.start) +
+                srcSlide.chordProText.slice(origSpan.end);
+              updateSlideAfterEdit(fromSlideIndex);
+              updateSlideAfterEdit(index);
+              log(`Moved [${cleanChordSymbol(payload.chord)}] from slide #${fromSlideIndex + 1} to slide #${index + 1}.`);
+            }
+          });
+        });
+
         el.slidesContainer.appendChild(card);
       });
 
@@ -1123,6 +1215,90 @@ SOFTWARE.</pre>
       await scanLibrary();
     }
 
+    function saveSettings() {
+      try {
+        localStorage.setItem('pro7.apiHost', el.apiHost.value.trim() || '127.0.0.1');
+        localStorage.setItem('pro7.apiPort', el.apiPort.value.trim() || '1025');
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function saveLibraryPath(folderPath) {
+      try {
+        if (folderPath) {
+          localStorage.setItem('pro7.libraryPath', folderPath);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function loadSavedSettings() {
+      try {
+        const savedHost = localStorage.getItem('pro7.apiHost');
+        const savedPort = localStorage.getItem('pro7.apiPort');
+        if (savedHost) el.apiHost.value = savedHost;
+        if (savedPort) el.apiPort.value = savedPort;
+        return {
+          libraryPath: localStorage.getItem('pro7.libraryPath') || '',
+        };
+      } catch {
+        return { libraryPath: '' };
+      }
+    }
+
+    async function runAutoDetect({ silent = false } = {}) {
+      if (el.autoDetectBtn.disabled) return;
+      el.autoDetectBtn.disabled = true;
+      const prevText = el.autoDetectBtn.textContent;
+      el.autoDetectBtn.textContent = 'Detecting...';
+      if (!silent) {
+        log('Scanning local ProPresenter process, LAN (mDNS), and common ports...');
+      }
+
+      try {
+        const res = await window.pro7.autoDetectPro7({
+          currentHost: el.apiHost.value.trim() || '127.0.0.1',
+          currentPort: Number(el.apiPort.value) || 1025,
+          timeoutMs: silent ? 1500 : 2200,
+        });
+
+        if (res && res.ok && res.preferred) {
+          el.apiHost.value = res.preferred.host;
+          el.apiPort.value = String(res.preferred.port);
+          saveSettings();
+          const detail = res.preferred.hostDescription
+            ? ` (${res.preferred.hostDescription})`
+            : '';
+          log(
+            `Auto-detected ProPresenter at ${res.preferred.host}:${res.preferred.port}${detail} via ${res.preferred.source}.`,
+            'success'
+          );
+          if (res.matches && res.matches.length > 1) {
+            const others = res.matches
+              .slice(1)
+              .map((m) => `${m.host}:${m.port}${m.hostDescription ? ` (${m.hostDescription})` : ''}`)
+              .join(', ');
+            log(`Other ProPresenter instances found: ${others}`, 'info');
+          }
+          await pollStatus();
+        } else if (!silent) {
+          log(
+            'No running ProPresenter 7 REST API detected. Make sure Enable Network is checked in ProPresenter → Settings → Network.',
+            'warn'
+          );
+        }
+      } catch (err) {
+        if (!silent) {
+          log(`Auto-detect failed: ${err.message}`, 'error');
+        }
+      } finally {
+        el.autoDetectBtn.disabled = false;
+        el.autoDetectBtn.textContent = prevText;
+      }
+    }
+
     async function scanLibrary() {
       const folder = el.libraryPathInput.value.trim();
       const res = await window.pro7.scanLibrary(folder);
@@ -1133,6 +1309,7 @@ SOFTWARE.</pre>
         return;
       }
       state.files = res.files;
+      saveLibraryPath(res.path);
       renderLibraryList();
       log(`Indexed ${res.files.length} .pro file(s) from ${res.path}`, 'success');
     }
@@ -1304,6 +1481,15 @@ SOFTWARE.</pre>
     // Event bindings
     el.tabEditor.addEventListener('click', () => switchTab('editor'));
     el.tabAbout.addEventListener('click', () => switchTab('about'));
+    el.autoDetectBtn.addEventListener('click', () => runAutoDetect({ silent: false }));
+    el.apiHost.addEventListener('change', () => {
+      saveSettings();
+      pollStatus();
+    });
+    el.apiPort.addEventListener('change', () => {
+      saveSettings();
+      pollStatus();
+    });
     el.browseBtn.addEventListener('click', browseLibraryFolder);
     el.scanBtn.addEventListener('click', scanLibrary);
     el.searchInput.addEventListener('input', renderLibraryList);
@@ -1405,14 +1591,34 @@ SOFTWARE.</pre>
       }
       renderDiatonicPalette();
       updateToolbarState();
+      const saved = loadSavedSettings();
       const def = await window.pro7.getDefaultLibraryPath();
-      el.libraryPathInput.value = def.path;
-      if (def.exists) {
-        await scanLibrary();
+      if (saved.libraryPath) {
+        el.libraryPathInput.value = saved.libraryPath;
+        const scanRes = await window.pro7.scanLibrary(saved.libraryPath);
+        if (scanRes.ok) {
+          state.files = scanRes.files;
+          renderLibraryList();
+          log(`Indexed ${scanRes.files.length} .pro file(s) from ${scanRes.path}`, 'success');
+        } else if (def.exists) {
+          el.libraryPathInput.value = def.path;
+          await scanLibrary();
+        } else {
+          el.libraryPathInput.value = def.path;
+          log(`Saved library folder not found: ${saved.libraryPath}`, 'warn');
+        }
       } else {
-        log(`Default library folder not found: ${def.path}`, 'warn');
+        el.libraryPathInput.value = def.path;
+        if (def.exists) {
+          await scanLibrary();
+        } else {
+          log(`Default library folder not found: ${def.path}`, 'warn');
+        }
       }
       await pollStatus();
+      if (!state.lastStatus.connected) {
+        await runAutoDetect({ silent: true });
+      }
       setInterval(pollStatus, 3000);
     })();
   </script>

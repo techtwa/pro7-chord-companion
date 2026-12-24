@@ -27,6 +27,7 @@
       "main.js",
       "preload.js",
       "chordMapper.js",
+      "pro7Discovery.js",
       "renderer/**/*",
       "!renderer/input.css",
       "package.json"
