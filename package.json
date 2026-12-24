@@ -1,6 +1,6 @@
 {
   "name": "pro7-chord-companion",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Cross-platform desktop editor for native MultiTracks-style chords inside ProPresenter 7 .pro files",
   "license": "MIT",
   "main": "main.js",
