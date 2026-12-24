@@ -20,7 +20,7 @@ jobs:
             artifact_name: pro7-chord-companion-windows
             artifact_glob: dist/*.exe
             csc_auto_discovery: true
-          - os: macos-latest
+          - os: macos-15-intel
             build_cmd: npm run dist:mac -- --publish never
             artifact_name: pro7-chord-companion-macos
             artifact_glob: dist/*.dmg
