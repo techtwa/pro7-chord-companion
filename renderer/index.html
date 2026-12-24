@@ -10,13 +10,38 @@
 
   <!-- Header -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-4 shrink-0" role="banner">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 font-bold text-sm" aria-hidden="true">
-        P7
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 font-bold text-sm" aria-hidden="true">
+          P7
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-white">Pro7 Chord Companion</h1>
+          <p class="text-[11px] text-slate-400">Native MultiTracks-style Stage Display chord editor</p>
+        </div>
       </div>
-      <div>
-        <h1 class="text-base font-semibold tracking-tight text-white">Pro7 Chord Companion</h1>
-        <p class="text-[11px] text-slate-400">Native MultiTracks-style Stage Display chord editor</p>
+
+      <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5" role="tablist" aria-label="Application views">
+        <button
+          id="tab-editor"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-editor"
+          class="px-3 py-1 rounded-md text-xs font-medium bg-sky-600/25 text-sky-200 border border-sky-500/40 transition-colors"
+        >
+          Editor
+        </button>
+        <button
+          id="tab-about"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-about"
+          class="px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 border border-transparent transition-colors"
+        >
+          About
+        </button>
       </div>
     </div>
 
@@ -126,6 +151,8 @@
 
     <!-- Main Editor Area -->
     <main class="flex-1 flex flex-col min-w-0 bg-slate-950" aria-label="ChordPro Slide Editor">
+      <!-- Editor Tab Panel -->
+      <div id="panel-editor" role="tabpanel" aria-labelledby="tab-editor" class="flex-1 flex flex-col min-h-0">
       <!-- Song Toolbar -->
       <section class="bg-slate-900/50 border-b border-slate-800 px-5 py-3 flex items-center justify-between gap-4 shrink-0 flex-wrap" aria-label="Song controls">
         <div class="min-w-0">
@@ -239,6 +266,83 @@
             Click any letter in the Live Preview to add, edit, or remove a chord, or drag pills from the palette onto any lyric character.
             Pre-quit validation verifies lyrics and protobuf encoding before closing ProPresenter.
           </p>
+        </div>
+      </section>
+      </div>
+
+      <!-- About Tab Panel -->
+      <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" class="hidden flex-1 overflow-y-auto p-6">
+        <div class="max-w-3xl mx-auto space-y-4">
+          <!-- Application Info Card -->
+          <article class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 font-bold text-base" aria-hidden="true">
+                  P7
+                </div>
+                <div>
+                  <h2 class="text-lg font-semibold text-white">Pro7 Chord Companion</h2>
+                  <p class="text-xs text-slate-400">Cross-platform desktop editor for native Stage Display chords in ProPresenter 7 <code class="text-sky-300">.pro</code> files.</p>
+                </div>
+              </div>
+              <span id="about-version" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/40">v0.2.0</span>
+            </div>
+            <p id="about-runtime" class="text-[11px] font-mono text-slate-500 pt-1">Runtime information loading...</p>
+          </article>
+
+          <!-- Non-Affiliation Disclaimer Card -->
+          <article class="bg-slate-900 border border-amber-500/40 rounded-xl p-5 space-y-2">
+            <h3 class="text-sm font-semibold text-amber-300">No Affiliation &amp; Trademark Notice</h3>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              <strong>Pro7 Chord Companion</strong> is an independent, unofficial open-source project. It is
+              <strong>not affiliated with, endorsed by, sponsored by, or officially connected with ProPresenter, Renewed Vision, LLC, or any of its parent, subsidiary, or affiliated companies</strong>
+              (nor with MultiTracks.com / MultiTracks LLC).
+            </p>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              &ldquo;ProPresenter&rdquo; and &ldquo;Renewed Vision&rdquo; are registered trademarks of Renewed Vision, LLC. All other product names, logos, and trademarks are the property of their respective owners and are referenced solely to describe file-format compatibility. Always keep backups of your presentation files before editing.
+            </p>
+          </article>
+
+          <!-- MIT License Card -->
+          <article class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-sm font-semibold text-white">License</h3>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">MIT License</span>
+            </div>
+            <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap overflow-x-auto">MIT License
+
+Copyright (c) 2026 techtwa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+          </article>
+
+          <!-- Third-Party Open-Source Notices Card -->
+          <article class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2.5">
+            <h3 class="text-sm font-semibold text-white">Third-Party Open-Source Notices</h3>
+            <p class="text-xs text-slate-400">This software is built using the following open-source projects and schema definitions:</p>
+            <ul class="space-y-1.5 text-xs text-slate-300 list-disc list-inside">
+              <li><span class="font-medium text-slate-100">greyshirtguy/ProPresenter7-Proto</span> &mdash; MIT License, Copyright (c) 2023 greyshirtguy</li>
+              <li><span class="font-medium text-slate-100">Electron</span> &mdash; MIT License</li>
+              <li><span class="font-medium text-slate-100">protobufjs</span> &mdash; BSD-3-Clause License</li>
+              <li><span class="font-medium text-slate-100">Tailwind CSS</span> &mdash; MIT License</li>
+            </ul>
+          </article>
         </div>
       </section>
     </main>
@@ -357,6 +461,12 @@
     };
 
     const el = {
+      tabEditor: document.getElementById('tab-editor'),
+      tabAbout: document.getElementById('tab-about'),
+      panelEditor: document.getElementById('panel-editor'),
+      panelAbout: document.getElementById('panel-about'),
+      aboutVersion: document.getElementById('about-version'),
+      aboutRuntime: document.getElementById('about-runtime'),
       apiHost: document.getElementById('apiHost'),
       apiPort: document.getElementById('apiPort'),
       connBadge: document.getElementById('connBadge'),
@@ -1169,7 +1279,31 @@
       await loadPresentation(match.filePath);
     }
 
+    function switchTab(tabName) {
+      const isAbout = tabName === 'about';
+      el.tabEditor.setAttribute('aria-selected', String(!isAbout));
+      el.tabAbout.setAttribute('aria-selected', String(isAbout));
+
+      el.tabEditor.className = isAbout
+        ? 'px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 border border-transparent transition-colors'
+        : 'px-3 py-1 rounded-md text-xs font-medium bg-sky-600/25 text-sky-200 border border-sky-500/40 transition-colors';
+      el.tabAbout.className = isAbout
+        ? 'px-3 py-1 rounded-md text-xs font-medium bg-sky-600/25 text-sky-200 border border-sky-500/40 transition-colors'
+        : 'px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 border border-transparent transition-colors';
+
+      el.panelEditor.classList.toggle('hidden', isAbout);
+      el.panelAbout.classList.toggle('hidden', !isAbout);
+
+      if (isAbout) {
+        hideChordPopover();
+      } else {
+        autoResizeAllTextareas();
+      }
+    }
+
     // Event bindings
+    el.tabEditor.addEventListener('click', () => switchTab('editor'));
+    el.tabAbout.addEventListener('click', () => switchTab('about'));
     el.browseBtn.addEventListener('click', browseLibraryFolder);
     el.scanBtn.addEventListener('click', scanLibrary);
     el.searchInput.addEventListener('input', renderLibraryList);
@@ -1260,6 +1394,15 @@
     // Startup initialization
     (async () => {
       log('Pro7 Chord Companion initialized.');
+      try {
+        const info = await window.pro7.getAppInfo();
+        if (info) {
+          el.aboutVersion.textContent = `v${info.version}`;
+          el.aboutRuntime.textContent = `Electron ${info.electron} · Node.js ${info.node} · Platform: ${info.platform}`;
+        }
+      } catch {
+        el.aboutRuntime.textContent = 'Runtime information unavailable.';
+      }
       renderDiatonicPalette();
       updateToolbarState();
       const def = await window.pro7.getDefaultLibraryPath();

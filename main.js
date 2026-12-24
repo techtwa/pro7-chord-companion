@@ -294,6 +294,14 @@ ipcMain.handle('get-default-library-path', async () => {
   };
 });
 
+ipcMain.handle('get-app-info', async () => ({
+  name: app.getName(),
+  version: app.getVersion(),
+  electron: process.versions.electron,
+  node: process.versions.node,
+  platform: process.platform,
+}));
+
 ipcMain.handle('pick-library-folder', async (event, currentPath) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   const options = {
